@@ -109,121 +109,132 @@ export default function VisualRuleBuilder({ onRuleChange }: VisualRuleBuilderPro
     const getService = (id: string | null) => SERVICES.find(s => s.id === id);
 
     return (
-        <div className="flex flex-col gap-4 p-6 bg-secondary/20 rounded-xl border border-border">
-            <div className="flex flex-col md:flex-row items-start md:items-center gap-4 text-lg">
-                <span className="font-medium text-muted-foreground whitespace-nowrap">When</span>
-
-                {/* Trigger Service */}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-10 min-w-[140px] justify-between bg-background border-dashed border-2">
-                            {triggerService ? (
-                                <div className="flex items-center gap-2">
-                                    {React.createElement(getService(triggerService)?.icon || Mail, { className: "w-4 h-4" })}
-                                    {getService(triggerService)?.name}
-                                </div>
-                            ) : (
-                                <span className="text-muted-foreground">Select App...</span>
-                            )}
-                            <ChevronDown className="w-4 h-4 opacity-50" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                        <DropdownMenuLabel>Trigger App</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {SERVICES.map((s) => (
-                            <DropdownMenuItem key={s.id} onClick={() => { setTriggerService(s.id as ServiceType); setTriggerEvent(null); }}>
-                                <div className="flex items-center gap-2">
-                                    <div className={cn("p-1 rounded bg-secondary", s.color)}><s.icon className="w-3 h-3" /></div>
-                                    {s.name}
-                                </div>
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
-
-                {/* Trigger Event */}
-                {triggerService && (
+        <div className="flex flex-col gap-6 p-6 bg-secondary/20 rounded-xl border border-border" suppressHydrationWarning>
+            {/* Trigger Section */}
+            <div className="flex flex-col gap-3">
+                <span className="text-sm font-medium text-muted-foreground uppercase tracking-wide">When this happens...</span>
+                <div className="flex flex-wrap items-center gap-3">
+                    {/* Trigger Service */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="h-10 min-w-[160px] justify-between bg-background">
-                                {triggerEvent ? (
-                                    TRIGGERS[triggerService]?.find(t => t.id === triggerEvent)?.name
+                            <Button variant="outline" className="h-10 min-w-[140px] justify-between bg-background border-dashed border-2">
+                                {triggerService ? (
+                                    <div className="flex items-center gap-2">
+                                        {React.createElement(getService(triggerService)?.icon || Mail, { className: "w-4 h-4" })}
+                                        {getService(triggerService)?.name}
+                                    </div>
                                 ) : (
-                                    <span className="text-muted-foreground">Select Event...</span>
+                                    <span className="text-muted-foreground">Select App...</span>
                                 )}
                                 <ChevronDown className="w-4 h-4 opacity-50" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
-                            <DropdownMenuLabel>Event</DropdownMenuLabel>
+                            <DropdownMenuLabel>Trigger App</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            {TRIGGERS[triggerService]?.map((t) => (
-                                <DropdownMenuItem key={t.id} onClick={() => setTriggerEvent(t.id as TriggerType)}>
-                                    {t.name}
+                            {SERVICES.map((s) => (
+                                <DropdownMenuItem key={s.id} onClick={() => { setTriggerService(s.id as ServiceType); setTriggerEvent(null); }}>
+                                    <div className="flex items-center gap-2">
+                                        <div className={cn("p-1 rounded bg-secondary", s.color)}><s.icon className="w-3 h-3" /></div>
+                                        {s.name}
+                                    </div>
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                )}
 
-                {/* Arrow */}
-                <ArrowRight className="text-muted-foreground hidden md:block" />
-                <span className="md:hidden font-medium text-muted-foreground">Then</span>
+                    {/* Trigger Event */}
+                    {triggerService && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" className="h-10 min-w-[160px] justify-between bg-background">
+                                    {triggerEvent ? (
+                                        TRIGGERS[triggerService]?.find(t => t.id === triggerEvent)?.name
+                                    ) : (
+                                        <span className="text-muted-foreground">Select Event...</span>
+                                    )}
+                                    <ChevronDown className="w-4 h-4 opacity-50" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>Event</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {TRIGGERS[triggerService]?.map((t) => (
+                                    <DropdownMenuItem key={t.id} onClick={() => setTriggerEvent(t.id as TriggerType)}>
+                                        {t.name}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
+            </div>
 
-                {/* Action Service */}
-                <DropdownMenu>
-                    <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="h-10 min-w-[140px] justify-between bg-background border-dashed border-2">
-                            {actionService ? (
-                                <div className="flex items-center gap-2">
-                                    {React.createElement(getService(actionService)?.icon || Mail, { className: "w-4 h-4" })}
-                                    {getService(actionService)?.name}
-                                </div>
-                            ) : (
-                                <span className="text-muted-foreground">Select App...</span>
-                            )}
-                            <ChevronDown className="w-4 h-4 opacity-50" />
-                        </Button>
-                    </DropdownMenuTrigger>
-                    <DropdownMenuContent align="start">
-                        <DropdownMenuLabel>Action App</DropdownMenuLabel>
-                        <DropdownMenuSeparator />
-                        {SERVICES.map((s) => (
-                            <DropdownMenuItem key={s.id} onClick={() => { setActionService(s.id as ServiceType); setActionEvent(null); }}>
-                                <div className="flex items-center gap-2">
-                                    <div className={cn("p-1 rounded bg-secondary", s.color)}><s.icon className="w-3 h-3" /></div>
-                                    {s.name}
-                                </div>
-                            </DropdownMenuItem>
-                        ))}
-                    </DropdownMenuContent>
-                </DropdownMenu>
+            {/* Arrow Divider */}
+            <div className="flex items-center gap-2">
+                <div className="flex-1 border-t border-border" />
+                <ArrowRight className="text-muted-foreground w-5 h-5" />
+                <div className="flex-1 border-t border-border" />
+            </div>
 
-                {/* Action Event */}
-                {actionService && (
+            {/* Action Section */}
+            <div className="flex flex-col gap-3">
+                <span className="text-sm font-medium text-muted-foreground uppercase tracking-wide">Do this...</span>
+                <div className="flex flex-wrap items-center gap-3">
+                    {/* Action Service */}
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="outline" className="h-10 min-w-[160px] justify-between bg-background">
-                                {actionEvent ? (
-                                    ACTIONS[actionService]?.find(t => t.id === actionEvent)?.name
+                            <Button variant="outline" className="h-10 min-w-[140px] justify-between bg-background border-dashed border-2">
+                                {actionService ? (
+                                    <div className="flex items-center gap-2">
+                                        {React.createElement(getService(actionService)?.icon || Mail, { className: "w-4 h-4" })}
+                                        {getService(actionService)?.name}
+                                    </div>
                                 ) : (
-                                    <span className="text-muted-foreground">Do this...</span>
+                                    <span className="text-muted-foreground">Select App...</span>
                                 )}
                                 <ChevronDown className="w-4 h-4 opacity-50" />
                             </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="start">
-                            <DropdownMenuLabel>Action</DropdownMenuLabel>
+                            <DropdownMenuLabel>Action App</DropdownMenuLabel>
                             <DropdownMenuSeparator />
-                            {ACTIONS[actionService]?.map((t) => (
-                                <DropdownMenuItem key={t.id} onClick={() => setActionEvent(t.id as ActionType)}>
-                                    {t.name}
+                            {SERVICES.map((s) => (
+                                <DropdownMenuItem key={s.id} onClick={() => { setActionService(s.id as ServiceType); setActionEvent(null); }}>
+                                    <div className="flex items-center gap-2">
+                                        <div className={cn("p-1 rounded bg-secondary", s.color)}><s.icon className="w-3 h-3" /></div>
+                                        {s.name}
+                                    </div>
                                 </DropdownMenuItem>
                             ))}
                         </DropdownMenuContent>
                     </DropdownMenu>
-                )}
+
+                    {/* Action Event */}
+                    {actionService && (
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" className="h-10 min-w-[160px] justify-between bg-background">
+                                    {actionEvent ? (
+                                        ACTIONS[actionService]?.find(t => t.id === actionEvent)?.name
+                                    ) : (
+                                        <span className="text-muted-foreground">Select Action...</span>
+                                    )}
+                                    <ChevronDown className="w-4 h-4 opacity-50" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="start">
+                                <DropdownMenuLabel>Action</DropdownMenuLabel>
+                                <DropdownMenuSeparator />
+                                {ACTIONS[actionService]?.map((t) => (
+                                    <DropdownMenuItem key={t.id} onClick={() => setActionEvent(t.id as ActionType)}>
+                                        {t.name}
+                                    </DropdownMenuItem>
+                                ))}
+                            </DropdownMenuContent>
+                        </DropdownMenu>
+                    )}
+                </div>
             </div>
         </div>
     );
