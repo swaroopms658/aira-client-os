@@ -106,6 +106,9 @@ function detectKeywords(text: string): string[] {
   return matched.slice(0, 5);
 }
 
+import VisualRuleBuilder from '@/components/rules/VisualRuleBuilder';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
+
 export default function NewRulePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -194,6 +197,7 @@ export default function NewRulePage() {
   const [showGroupPicker, setShowGroupPicker] = useState(false);
   const [groupSearchQuery, setGroupSearchQuery] = useState('');
   const suggestionId = searchParams.get('suggestion_id');
+  const [mode, setMode] = useState<'visual' | 'text'>('visual');
 
   // Derived state
   const suggestedConnectorIds = useMemo(
@@ -327,14 +331,29 @@ export default function NewRulePage() {
               title="Rule Instruction"
               icon={<FileText className="h-4.5 w-4.5 text-primary" />}
             />
+            {/* Mode Toggle */}
+            <div className="mb-4 flex justify-end">
+              <Tabs value={mode} onValueChange={(v) => setMode(v as 'visual' | 'text')} className="w-[300px]">
+                <TabsList className="grid w-full grid-cols-2">
+                  <TabsTrigger value="visual">Visual Builder</TabsTrigger>
+                  <TabsTrigger value="text">Advanced (Text)</TabsTrigger>
+                </TabsList>
+              </Tabs>
+            </div>
+
             <div className="rounded-2xl border border-border bg-card p-3">
-              <Textarea
-                value={rawText}
-                onChange={e => setRawText(e.target.value)}
-                placeholder="Describe what this rule should do..."
-                className="min-h-[100px] resize-none border-0 bg-transparent p-0 text-[15px] focus-visible:ring-0 p-3"
-              />
-              {matchedKeywords.length > 0 && (
+              {mode === 'visual' ? (
+                <VisualRuleBuilder onRuleChange={setRawText} />
+              ) : (
+                <Textarea
+                  value={rawText}
+                  onChange={e => setRawText(e.target.value)}
+                  placeholder="Describe what this rule should do..."
+                  className="min-h-[100px] resize-none border-0 bg-transparent p-0 text-[15px] focus-visible:ring-0 p-3"
+                />
+              )}
+
+              {matchedKeywords.length > 0 && mode === 'text' && (
                 <div className="mt-3 flex flex-wrap gap-1.5 border-t border-border pt-3">
                   {matchedKeywords.map((keyword, index) => (
                     <span
