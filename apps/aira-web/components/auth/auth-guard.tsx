@@ -16,7 +16,12 @@ export function AuthGuard({ children, requireActive = true }: AuthGuardProps) {
   const isLoading = useIsAuthLoading();
   const { data: user, isLoading: isUserLoading } = useUser();
 
+  // TEMPORARY: Bypass auth for demo purposes
+  const bypassAuth = process.env.NODE_ENV === 'development';
+
   useEffect(() => {
+    if (bypassAuth) return; // Skip auth check in dev
+
     // Wait for auth state to load
     if (isLoading) return;
 
@@ -30,7 +35,12 @@ export function AuthGuard({ children, requireActive = true }: AuthGuardProps) {
     if (requireActive && !isUserLoading && user && !user.is_active) {
       router.replace(ROUTES.PHONE);
     }
-  }, [isAuthenticated, isLoading, user, isUserLoading, requireActive, router]);
+  }, [isAuthenticated, isLoading, user, isUserLoading, requireActive, router, bypassAuth]);
+
+  // Skip auth loading screens in dev mode
+  if (bypassAuth) {
+    return <>{children}</>;
+  }
 
   // Show nothing while checking auth
   if (isLoading || (!isAuthenticated && !isLoading)) {
