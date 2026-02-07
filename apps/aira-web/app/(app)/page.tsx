@@ -66,9 +66,47 @@ export default function HubPage() {
   // Delete suggestion mutation
   const { mutate: deleteSuggestion } = useDeleteSuggestion();
 
+  // Mock tasks for frontend-only demo (when no backend is available)
+  const mockTasks: CardData[] = [
+    {
+      id: 'demo-task-1',
+      type: 'message',
+      title: 'Send weekly report summary',
+      subtitle: 'Your weekly analytics report is ready. Would you like me to send a summary to the team?',
+      category: 'work',
+      timestamp: '2 min ago',
+      recipient: 'Team Chat',
+      platform: 'whatsapp',
+    },
+    {
+      id: 'demo-task-2',
+      type: 'message',
+      title: 'Remind John about meeting',
+      subtitle: 'John has a project sync meeting in 30 minutes. Should I send a reminder?',
+      category: 'personal',
+      timestamp: '5 min ago',
+      recipient: 'John',
+      platform: 'whatsapp',
+      priority: 'high',
+    },
+    {
+      id: 'demo-task-3',
+      type: 'message',
+      title: 'Share travel itinerary',
+      subtitle: 'Your flight booking is confirmed. Want me to share the details with your family?',
+      category: 'travel',
+      timestamp: '10 min ago',
+      recipient: 'Family Group',
+      platform: 'whatsapp',
+    },
+  ];
+
   // Transform API tasks to CardData format (matching mobile app)
   const cards: CardData[] = useMemo(() => {
-    if (!apexTasks) return [];
+    // Use mock tasks if no API data available (for demo)
+    if (!apexTasks || apexTasks.length === 0) {
+      return mockTasks.filter(task => !dismissedCardIds.has(task.id));
+    }
 
     return apexTasks.map(
       (task): MessageCardData => ({
@@ -82,7 +120,7 @@ export default function HubPage() {
         platform: 'whatsapp',
       }),
     );
-  }, [apexTasks]);
+  }, [apexTasks, dismissedCardIds]);
 
   // Filter cards based on search and dismissed state
   const filteredCards = useMemo(() => {
@@ -113,7 +151,7 @@ export default function HubPage() {
     );
   }, [suggestions, dismissedSuggestionIds]);
 
-  // Handle sending message
+  // Handle sending message - returns Promise for feedback
   const handleSendMessage = useCallback(
     (
       taskId: string,
@@ -121,44 +159,52 @@ export default function HubPage() {
       attachments: Array<
         | { id: string; type: 'image'; file: File; preview: string }
         | {
-            id: string;
-            type: 'audio';
-            file: File;
-            url: string;
-            duration: number;
-          }
+          id: string;
+          type: 'audio';
+          file: File;
+          url: string;
+          duration: number;
+        }
       >,
-    ) => {
-      // Find image and audio attachments
-      const imageAttachment = attachments.find(a => a.type === 'image') as
-        | { id: string; type: 'image'; file: File; preview: string }
-        | undefined;
-      const audioAttachment = attachments.find(a => a.type === 'audio') as
-        | {
+    ): Promise<void> => {
+      return new Promise((resolve, reject) => {
+        // Find image and audio attachments
+        const imageAttachment = attachments.find(a => a.type === 'image') as
+          | { id: string; type: 'image'; file: File; preview: string }
+          | undefined;
+        const audioAttachment = attachments.find(a => a.type === 'audio') as
+          | {
             id: string;
             type: 'audio';
             file: File;
             url: string;
             duration: number;
           }
-        | undefined;
+          | undefined;
 
-      submitTask(
-        {
-          taskId,
-          message: message || undefined,
-          image: imageAttachment?.file,
-          audio: audioAttachment?.file,
-        },
-        {
-          onSuccess: () => {
-            console.log('Task submitted:', taskId);
+        submitTask(
+          {
+            taskId,
+            message: message || undefined,
+            image: imageAttachment?.file,
+            audio: audioAttachment?.file,
           },
-          onError: error => {
-            console.error('Failed to submit task:', error);
+          {
+            onSuccess: () => {
+              console.log('Task submitted:', taskId);
+              // Dismiss the card after a short delay for success animation
+              setTimeout(() => {
+                setDismissedCardIds(prev => new Set(prev).add(taskId));
+              }, 1500);
+              resolve();
+            },
+            onError: error => {
+              console.error('Failed to submit task:', error);
+              reject(error);
+            },
           },
-        },
-      );
+        );
+      });
     },
     [submitTask],
   );
