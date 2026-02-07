@@ -12,6 +12,9 @@ import {
   Square,
   Play,
   Pause,
+  Check,
+  Loader2,
+  AlertCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
@@ -40,10 +43,12 @@ interface SendMessageCardProps {
   subtitle?: string;
   category: string;
   timestamp: string;
-  onSend: (message: string, attachments: Attachment[]) => void;
+  onSend: (message: string, attachments: Attachment[]) => Promise<void> | void;
   onDismiss?: () => void;
   className?: string;
 }
+
+type SendStatus = 'idle' | 'sending' | 'success' | 'error';
 
 function formatDuration(seconds: number): string {
   const mins = Math.floor(seconds / 60);
@@ -67,7 +72,7 @@ export function SendMessageCard({
   );
   const [audioAttachment, setAudioAttachment] =
     useState<AudioAttachment | null>(null);
-  const [isSending, setIsSending] = useState(false);
+  const [sendStatus, setSendStatus] = useState<SendStatus>('idle');
   const [isRecording, setIsRecording] = useState(false);
   const [recordingDuration, setRecordingDuration] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -107,27 +112,36 @@ export function SendMessageCard({
   const canRecord = !hasTextOrImage;
 
   const handleSend = useCallback(async () => {
-    if (!hasContent || isSending) return;
+    if (!hasContent || sendStatus === 'sending' || sendStatus === 'success') return;
 
-    setIsSending(true);
+    setSendStatus('sending');
     try {
       const attachments: Attachment[] = [...imageAttachments];
       if (audioAttachment) {
         attachments.push(audioAttachment);
       }
-      onSend(message.trim(), attachments);
+      await onSend(message.trim(), attachments);
+      setSendStatus('success');
+      // Clear inputs
       setMessage('');
       setImageAttachments([]);
       setAudioAttachment(null);
-    } finally {
-      setIsSending(false);
+      // Auto-reset after success animation (let parent handle dismiss)
+      setTimeout(() => {
+        setSendStatus('idle');
+      }, 1500);
+    } catch (error) {
+      console.error('Send failed:', error);
+      setSendStatus('error');
+      // Reset to idle after shake animation so user can retry
+      setTimeout(() => setSendStatus('idle'), 1500);
     }
   }, [
     message,
     imageAttachments,
     audioAttachment,
     hasContent,
-    isSending,
+    sendStatus,
     onSend,
   ]);
 
@@ -495,25 +509,84 @@ export function SendMessageCard({
             className="flex-1 border-0 bg-transparent focus-visible:ring-0 focus-visible:ring-offset-0 h-9 px-2 disabled:cursor-not-allowed disabled:opacity-50"
           />
 
-          {/* Send/Mic button */}
-          <Button
-            type="button"
-            size="icon"
-            className={cn(
-              'h-9 w-9 rounded-full shrink-0 transition-colors',
-              hasContent
-                ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
-                : 'bg-muted text-foreground hover:bg-muted/80',
-            )}
-            onClick={handleMicOrSendPress}
-            disabled={isSending}
+          {/* Send/Mic button with status feedback */}
+          <motion.div
+            animate={
+              sendStatus === 'error'
+                ? { x: [0, -4, 4, -4, 4, 0] }
+                : sendStatus === 'success'
+                  ? { scale: [1, 1.15, 1] }
+                  : {}
+            }
+            transition={{ duration: 0.4 }}
           >
-            {hasContent ? (
-              <Send className="h-4 w-4" />
-            ) : (
-              <Mic className="h-4 w-4" />
-            )}
-          </Button>
+            <Button
+              type="button"
+              size="icon"
+              className={cn(
+                'h-9 w-9 rounded-full shrink-0 transition-all duration-300',
+                sendStatus === 'success'
+                  ? 'bg-emerald-500 text-white'
+                  : sendStatus === 'error'
+                    ? 'bg-destructive text-destructive-foreground'
+                    : hasContent
+                      ? 'bg-emerald-500 hover:bg-emerald-600 text-white'
+                      : 'bg-muted text-foreground hover:bg-muted/80',
+              )}
+              onClick={handleMicOrSendPress}
+              disabled={sendStatus === 'sending' || sendStatus === 'success'}
+            >
+              <AnimatePresence mode="wait">
+                {sendStatus === 'sending' ? (
+                  <motion.div
+                    key="loading"
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                  >
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  </motion.div>
+                ) : sendStatus === 'success' ? (
+                  <motion.div
+                    key="success"
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0 }}
+                    transition={{ type: 'spring', damping: 15, stiffness: 300 }}
+                  >
+                    <Check className="h-4 w-4" />
+                  </motion.div>
+                ) : sendStatus === 'error' ? (
+                  <motion.div
+                    key="error"
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                  >
+                    <AlertCircle className="h-4 w-4" />
+                  </motion.div>
+                ) : hasContent ? (
+                  <motion.div
+                    key="send"
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                  >
+                    <Send className="h-4 w-4" />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="mic"
+                    initial={{ opacity: 0, scale: 0.5 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.5 }}
+                  >
+                    <Mic className="h-4 w-4" />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </Button>
+          </motion.div>
         </div>
       )}
     </div>
